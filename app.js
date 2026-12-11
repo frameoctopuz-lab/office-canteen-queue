@@ -18,9 +18,16 @@ const LS_MY_ORDERS = 'canteenq_my_orders';
 const state = {
   mode: 'order',
   selectedCategory: 'ทั้งหมด',
+  ingredients: [],
+  cookingStyles: [],
   menuItems: [],
   orders: [],
   cart: [],
+  builder: {
+    ingredientId: null,
+    styleId: null,
+    qty: 1
+  },
   activeItemModal: null,
   modalQty: 1,
   soundEnabled: true,
@@ -46,6 +53,14 @@ const els = {
   bannerWaitingCount: document.getElementById('banner-waiting-count'),
   myOrdersSection: document.getElementById('my-orders-section'),
   myOrdersList: document.getElementById('my-orders-list'),
+  builderIngredients: document.getElementById('builder-ingredients'),
+  builderStyles: document.getElementById('builder-styles'),
+  builderNote: document.getElementById('builder-note'),
+  builderPreviewName: document.getElementById('builder-preview-name'),
+  builderQty: document.getElementById('builder-qty'),
+  btnBQtyMinus: document.getElementById('btn-b-qty-minus'),
+  btnBQtyPlus: document.getElementById('btn-b-qty-plus'),
+  btnBuilderAdd: document.getElementById('btn-builder-add'),
   categoryTabs: document.getElementById('category-tabs'),
   menuGrid: document.getElementById('menu-grid'),
   cartBar: document.getElementById('cart-bar'),
@@ -103,6 +118,14 @@ const els = {
   btnCopyOrderLink: document.getElementById('btn-copy-order-link'),
   btnCopyKitchenLink: document.getElementById('btn-copy-kitchen-link'),
   btnResetQueue: document.getElementById('btn-reset-queue'),
+  formAddIngredient: document.getElementById('form-add-ingredient'),
+  newIngName: document.getElementById('new-ing-name'),
+  newIngPrice: document.getElementById('new-ing-price'),
+  adminIngredientsList: document.getElementById('admin-ingredients-list'),
+  formAddStyle: document.getElementById('form-add-style'),
+  newStyleName: document.getElementById('new-style-name'),
+  newStyleExtra: document.getElementById('new-style-extra'),
+  adminStylesList: document.getElementById('admin-styles-list'),
   formAddMenu: document.getElementById('form-add-menu'),
   newMenuName: document.getElementById('new-menu-name'),
   newMenuCategory: document.getElementById('new-menu-category'),
@@ -220,6 +243,35 @@ els.modeButtons.forEach((btn) => {
 });
 
 // Data Fetching
+async function fetchBuilderOptions() {
+  const [ingRes, styleRes] = await Promise.all([
+    supabase.from('ingredients').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+    supabase.from('cooking_styles').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true })
+  ]);
+
+  if (!ingRes.error) {
+    state.ingredients = ingRes.data || [];
+    // Keep selection valid
+    const curIng = state.ingredients.find((i) => i.id === state.builder.ingredientId && i.is_available);
+    if (!curIng) {
+      const firstAvail = state.ingredients.find((i) => i.is_available);
+      state.builder.ingredientId = firstAvail ? firstAvail.id : null;
+    }
+  }
+
+  if (!styleRes.error) {
+    state.cookingStyles = styleRes.data || [];
+    const curStyle = state.cookingStyles.find((s) => s.id === state.builder.styleId && s.is_available);
+    if (!curStyle) {
+      const firstAvail = state.cookingStyles.find((s) => s.is_available);
+      state.builder.styleId = firstAvail ? firstAvail.id : null;
+    }
+  }
+
+  renderBuilder();
+  renderAdminBuilderLists();
+}
+
 async function fetchMenuItems() {
   const { data, error } = await supabase
     .from('menu_items')
@@ -745,6 +797,154 @@ els.btnKdsRefresh.addEventListener('click', () => {
   showToast('รีเฟรชข้อมูลคิวล่าสุดแล้ว', 1500);
 });
 
+// ==================== 3-STEP CUSTOM ORDER BUILDER ====================
+function buildDishTitle(styleName, ingName) {
+  if (!styleName || !ingName) return '';
+  if (styleName.startsWith('ข้าว')) return `${styleName}${ingName}`;
+  return `ข้าว${styleName}${ingName}`;
+}
+
+function renderBuilder() {
+  if (state.ingredients.length === 0) {
+    els.builderIngredients.innerHTML = '<div class="empty-placeholder">ยังไม่มีวัตถุดิบ</div>';
+  } else {
+    els.builderIngredients.innerHTML = state.ingredients
+      .map((ing) => {
+        const selected = ing.id === state.builder.ingredientId && ing.is_available;
+        return `
+          <button type="button" class="pick-chip ${selected ? 'selected' : ''}" data-ing-id="${ing.id}" ${ing.is_available ? '' : 'disabled'}>
+            <span class="pick-chip-name">${escapeHtml(ing.name)}</span>
+            ${
+              ing.is_available
+                ? `<span class="pick-chip-price">฿${ing.price}</span>`
+                : `<span class="pick-chip-soldout">หมด</span>`
+            }
+          </button>`;
+      })
+      .join('');
+
+    els.builderIngredients.querySelectorAll('.pick-chip:not(:disabled)').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.builder.ingredientId = btn.dataset.ingId;
+        renderBuilder();
+      });
+    });
+  }
+
+  if (state.cookingStyles.length === 0) {
+    els.builderStyles.innerHTML = '<div class="empty-placeholder">ยังไม่มีประเภทการปรุง</div>';
+  } else {
+    els.builderStyles.innerHTML = state.cookingStyles
+      .map((st) => {
+        const selected = st.id === state.builder.styleId && st.is_available;
+        return `
+          <button type="button" class="pick-chip ${selected ? 'selected' : ''}" data-style-id="${st.id}" ${st.is_available ? '' : 'disabled'}>
+            <span class="pick-chip-name">${escapeHtml(st.name)}</span>
+            ${
+              !st.is_available
+                ? `<span class="pick-chip-soldout">งดชั่วคราว</span>`
+                : st.extra_price > 0
+                  ? `<span class="pick-chip-price">+฿${st.extra_price}</span>`
+                  : ''
+            }
+          </button>`;
+      })
+      .join('');
+
+    els.builderStyles.querySelectorAll('.pick-chip:not(:disabled)').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.builder.styleId = btn.dataset.styleId;
+        renderBuilder();
+      });
+    });
+  }
+
+  updateBuilderSummary();
+}
+
+function getBuilderSelection() {
+  const ing = state.ingredients.find((i) => i.id === state.builder.ingredientId && i.is_available);
+  const st = state.cookingStyles.find((s) => s.id === state.builder.styleId && s.is_available);
+  if (!ing || !st) return null;
+
+  const sizeEl = document.querySelector('input[name="b-size"]:checked');
+  const eggEl = document.querySelector('input[name="b-egg"]:checked');
+  const sizeVal = sizeEl?.value || 'ธรรมดา';
+  const sizePrice = Number(sizeEl?.dataset.price || 0);
+  const eggVal = eggEl?.value || '';
+  const eggPrice = Number(eggEl?.dataset.price || 0);
+
+  const unitPrice = ing.price + (st.extra_price || 0) + sizePrice + eggPrice;
+  const addons = [];
+  if (sizeVal !== 'ธรรมดา') addons.push(sizeVal);
+  if (eggVal) addons.push(`+${eggVal}`);
+
+  return {
+    menu_id: `custom:${st.id}:${ing.id}`,
+    name: buildDishTitle(st.name, ing.name),
+    qty: state.builder.qty,
+    unit_price: unitPrice,
+    addon_label: addons.join(' '),
+    note: els.builderNote.value.trim()
+  };
+}
+
+function updateBuilderSummary() {
+  const sel = getBuilderSelection();
+  els.builderQty.textContent = String(state.builder.qty);
+  if (!sel) {
+    els.builderPreviewName.textContent = 'กรุณาเลือกวัตถุดิบและประเภทการปรุง';
+    els.btnBuilderAdd.disabled = true;
+    els.btnBuilderAdd.textContent = '+ เพิ่มลงตะกร้า';
+    return;
+  }
+  const addonStr = sel.addon_label ? ` (${sel.addon_label})` : '';
+  const total = sel.unit_price * sel.qty;
+  els.builderPreviewName.textContent = `${sel.name}${addonStr}`;
+  els.btnBuilderAdd.disabled = false;
+  els.btnBuilderAdd.textContent = `+ เพิ่มลงตะกร้า • ฿${total}`;
+}
+
+document.querySelectorAll('input[name="b-size"], input[name="b-egg"]').forEach((r) => {
+  r.addEventListener('change', updateBuilderSummary);
+});
+
+document.querySelectorAll('.b-note-chip').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    const cur = els.builderNote.value.trim();
+    const tag = chip.dataset.note;
+    els.builderNote.value = cur ? `${cur}, ${tag}` : tag;
+  });
+});
+
+els.btnBQtyMinus.addEventListener('click', () => {
+  if (state.builder.qty > 1) {
+    state.builder.qty--;
+    updateBuilderSummary();
+  }
+});
+
+els.btnBQtyPlus.addEventListener('click', () => {
+  if (state.builder.qty < 20) {
+    state.builder.qty++;
+    updateBuilderSummary();
+  }
+});
+
+els.btnBuilderAdd.addEventListener('click', () => {
+  const sel = getBuilderSelection();
+  if (!sel) return;
+  state.cart.push(sel);
+  // Reset note & qty for next dish, keep size/egg reset to default
+  state.builder.qty = 1;
+  els.builderNote.value = '';
+  document.querySelector('input[name="b-size"][value="ธรรมดา"]').checked = true;
+  document.querySelector('input[name="b-egg"][value=""]').checked = true;
+  updateBuilderSummary();
+  updateCartBar();
+  showToast(`เพิ่ม "${sel.name}" ลงตะกร้าแล้ว`, 1800);
+});
+
 // ==================== ADMIN PANEL ====================
 els.btnAdminUnlock.addEventListener('click', () => {
   if (els.inputAdminPin.value.trim() === ADMIN_PIN) {
@@ -752,6 +952,7 @@ els.btnAdminUnlock.addEventListener('click', () => {
     els.adminPinGate.classList.add('hidden');
     els.adminContent.classList.remove('hidden');
     renderAdminKPIs();
+    renderAdminBuilderLists();
     renderAdminMenuList();
   } else {
     showToast('รหัส PIN ไม่ถูกต้อง');
@@ -774,6 +975,145 @@ function renderAdminKPIs() {
   els.kpiRevenue.textContent = `฿${revenue.toLocaleString('th-TH')}`;
   els.kpiLastQueue.textContent = formatQueue(lastQueue);
 }
+
+function renderAdminBuilderLists() {
+  if (!state.adminUnlocked) return;
+
+  // Ingredients List (inline price edit + availability toggle + delete)
+  els.adminIngredientsList.innerHTML = state.ingredients
+    .map(
+      (ing) => `
+      <div class="admin-menu-row">
+        <div class="admin-menu-info">
+          <strong>${escapeHtml(ing.name)}</strong>
+          <span>ราคาตามวัตถุดิบ</span>
+        </div>
+        <div class="admin-menu-controls">
+          <input type="number" min="0" step="1" class="inline-price-input" value="${ing.price}" data-price-input="${ing.id}" aria-label="ราคา ${escapeHtml(ing.name)}" />
+          <button type="button" class="save-price-btn" data-save-ing="${ing.id}">บันทึกราคา</button>
+          <button type="button" class="toggle-avail-btn ${ing.is_available ? '' : 'off'}" data-toggle-ing="${ing.id}" data-avail="${ing.is_available}">
+            ${ing.is_available ? 'เปิดขาย' : 'หมด'}
+          </button>
+          <button type="button" class="del-menu-btn" data-del-ing="${ing.id}">ลบ</button>
+        </div>
+      </div>`
+    )
+    .join('');
+
+  els.adminIngredientsList.querySelectorAll('[data-save-ing]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.saveIng;
+      const input = els.adminIngredientsList.querySelector(`[data-price-input="${id}"]`);
+      const price = Number(input?.value);
+      if (Number.isNaN(price) || price < 0) return;
+      const { error } = await supabase.from('ingredients').update({ price }).eq('id', id);
+      if (error) showToast('อัปเดตราคาไม่สำเร็จ');
+      else showToast(`อัปเดตราคาเป็น ฿${price} แล้ว`, 1600);
+    });
+  });
+
+  els.adminIngredientsList.querySelectorAll('[data-toggle-ing]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const nextVal = btn.dataset.avail !== 'true';
+      const { error } = await supabase
+        .from('ingredients')
+        .update({ is_available: nextVal })
+        .eq('id', btn.dataset.toggleIng);
+      if (error) showToast('อัปเดตสถานะไม่สำเร็จ');
+      else showToast(nextVal ? 'เปิดขายวัตถุดิบแล้ว' : 'ตั้งเป็นของหมดแล้ว', 1600);
+    });
+  });
+
+  els.adminIngredientsList.querySelectorAll('[data-del-ing]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('ยืนยันลบวัตถุดิบนี้?')) return;
+      const { error } = await supabase.from('ingredients').delete().eq('id', btn.dataset.delIng);
+      if (error) showToast('ลบวัตถุดิบไม่สำเร็จ');
+      else showToast('ลบวัตถุดิบแล้ว', 1600);
+    });
+  });
+
+  // Cooking Styles List
+  els.adminStylesList.innerHTML = state.cookingStyles
+    .map(
+      (st) => `
+      <div class="admin-menu-row">
+        <div class="admin-menu-info">
+          <strong>${escapeHtml(st.name)}</strong>
+          <span>${st.extra_price > 0 ? `บวกเพิ่ม +฿${st.extra_price}` : 'ราคาตามวัตถุดิบ'}</span>
+        </div>
+        <div class="admin-menu-controls">
+          <button type="button" class="toggle-avail-btn ${st.is_available ? '' : 'off'}" data-toggle-style="${st.id}" data-avail="${st.is_available}">
+            ${st.is_available ? 'เปิดรับทำ' : 'งดชั่วคราว'}
+          </button>
+          <button type="button" class="del-menu-btn" data-del-style="${st.id}">ลบ</button>
+        </div>
+      </div>`
+    )
+    .join('');
+
+  els.adminStylesList.querySelectorAll('[data-toggle-style]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const nextVal = btn.dataset.avail !== 'true';
+      const { error } = await supabase
+        .from('cooking_styles')
+        .update({ is_available: nextVal })
+        .eq('id', btn.dataset.toggleStyle);
+      if (error) showToast('อัปเดตสถานะไม่สำเร็จ');
+      else showToast(nextVal ? 'เปิดรับทำแล้ว' : 'ตั้งเป็นงดชั่วคราวแล้ว', 1600);
+    });
+  });
+
+  els.adminStylesList.querySelectorAll('[data-del-style]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('ยืนยันลบประเภทการปรุงนี้?')) return;
+      const { error } = await supabase.from('cooking_styles').delete().eq('id', btn.dataset.delStyle);
+      if (error) showToast('ลบประเภทการปรุงไม่สำเร็จ');
+      else showToast('ลบประเภทการปรุงแล้ว', 1600);
+    });
+  });
+}
+
+els.formAddIngredient.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = els.newIngName.value.trim();
+  const price = Number(els.newIngPrice.value);
+  if (!name || Number.isNaN(price) || price < 0) return;
+
+  const { error } = await supabase.from('ingredients').insert({
+    name,
+    price,
+    is_available: true,
+    sort_order: state.ingredients.length + 1
+  });
+  if (error) showToast('เพิ่มวัตถุดิบไม่สำเร็จ');
+  else {
+    els.formAddIngredient.reset();
+    showToast(`เพิ่มวัตถุดิบ "${name}" (฿${price}) แล้ว`);
+    fetchBuilderOptions();
+  }
+});
+
+els.formAddStyle.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = els.newStyleName.value.trim();
+  const extraPrice = Number(els.newStyleExtra.value || 0);
+  if (!name || Number.isNaN(extraPrice) || extraPrice < 0) return;
+
+  const { error } = await supabase.from('cooking_styles').insert({
+    name,
+    extra_price: extraPrice,
+    is_available: true,
+    sort_order: state.cookingStyles.length + 1
+  });
+  if (error) showToast('เพิ่มประเภทการปรุงไม่สำเร็จ');
+  else {
+    els.formAddStyle.reset();
+    els.newStyleExtra.value = '0';
+    showToast(`เพิ่ม "${name}" แล้ว`);
+    fetchBuilderOptions();
+  }
+});
 
 function renderAdminMenuList() {
   if (!state.adminUnlocked) return;
@@ -931,6 +1271,20 @@ function setupRealtime() {
         fetchMenuItems();
       }
     )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'ingredients' },
+      () => {
+        fetchBuilderOptions();
+      }
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'cooking_styles' },
+      () => {
+        fetchBuilderOptions();
+      }
+    )
     .subscribe((status) => {
       if (status === 'SUBSCRIBED') {
         els.liveStatus.classList.remove('connecting');
@@ -953,7 +1307,7 @@ async function init() {
   const initialMode = params.get('mode') || 'order';
   setMode(initialMode);
 
-  await Promise.all([fetchMenuItems(), fetchTodayOrders()]);
+  await Promise.all([fetchBuilderOptions(), fetchMenuItems(), fetchTodayOrders()]);
   setupRealtime();
 
   if ('serviceWorker' in navigator) {

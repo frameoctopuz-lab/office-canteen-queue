@@ -1158,3 +1158,238 @@ input:focus, select:focus {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ==================== 3-STEP CUSTOM ORDER BUILDER ==================== */
+.builder-card {
+  background: var(--surface);
+  border: 1px solid rgba(249, 145, 62, 0.28);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  margin-bottom: 22px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.builder-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.builder-header h2 {
+  margin: 0 0 2px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.builder-header p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.builder-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.builder-step {
+  margin-bottom: 16px;
+}
+
+.step-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.step-label small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #141210;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.option-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+.style-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+}
+
+.pick-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+}
+
+.pick-chip:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.pick-chip.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pick-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pick-chip-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.pick-chip.selected .pick-chip-name {
+  color: var(--accent);
+}
+
+.pick-chip-price {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.pick-chip.selected .pick-chip-price {
+  color: #ffd5b4;
+}
+
+.pick-chip-soldout {
+  font-size: 11px;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.builder-sub-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sub-label {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.builder-note-wrap {
+  margin-top: 6px;
+}
+
+.builder-footer {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.builder-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.preview-label {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.builder-preview strong {
+  font-size: 15.5px;
+  color: var(--accent);
+}
+
+.builder-submit-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.builder-add-btn {
+  flex: 1;
+  height: 46px;
+}
+
+.other-menu-head {
+  margin-top: 8px;
+}
+
+/* Admin Inline Forms & Price Edit */
+.inline-add-form {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 640px) {
+  .inline-add-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+.inline-price-input {
+  width: 78px !important;
+  height: 34px !important;
+  padding: 0 8px !important;
+  font-size: 13px !important;
+  text-align: center;
+}
+
+.save-price-btn {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(249, 145, 62, 0.4);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}

@@ -82,6 +82,121 @@
           <div id="my-orders-list" class="my-orders-list"></div>
         </div>
 
+        <!-- 3-Step Custom Made-to-Order Builder -->
+        <section class="builder-card" aria-label="สั่งอาหารตามสั่งแบบเลือกเอง">
+          <div class="builder-header">
+            <div>
+              <h2>สั่งอาหารตามสั่ง</h2>
+              <p>เลือกวัตถุดิบ ประเภทการปรุง และท็อปปิ้งตามต้องการ</p>
+            </div>
+            <span class="builder-badge">3 ขั้นตอน</span>
+          </div>
+
+          <!-- Step 1: Ingredient -->
+          <div class="builder-step">
+            <div class="step-label">
+              <span class="step-num">1</span>
+              <span>เลือกวัตถุดิบ</span>
+              <small>(ราคาตามวัตถุดิบ)</small>
+            </div>
+            <div id="builder-ingredients" class="option-grid">
+              <div class="empty-placeholder">กำลังโหลดวัตถุดิบ...</div>
+            </div>
+          </div>
+
+          <!-- Step 2: Cooking Style -->
+          <div class="builder-step">
+            <div class="step-label">
+              <span class="step-num">2</span>
+              <span>เลือกประเภทการปรุง</span>
+            </div>
+            <div id="builder-styles" class="style-grid">
+              <div class="empty-placeholder">กำลังโหลดประเภทการปรุง...</div>
+            </div>
+          </div>
+
+          <!-- Step 3: Size, Egg, Note -->
+          <div class="builder-step">
+            <div class="step-label">
+              <span class="step-num">3</span>
+              <span>พิเศษ / ใส่ไข่ / หมายเหตุ</span>
+            </div>
+
+            <div class="builder-sub-row">
+              <div class="builder-sub-group">
+                <span class="sub-label">ขนาด</span>
+                <div class="radio-chips">
+                  <label class="chip-radio">
+                    <input type="radio" name="b-size" value="ธรรมดา" data-price="0" checked />
+                    <span>ธรรมดา</span>
+                  </label>
+                  <label class="chip-radio">
+                    <input type="radio" name="b-size" value="พิเศษ" data-price="10" />
+                    <span>พิเศษ (+฿10)</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="builder-sub-group">
+                <span class="sub-label">เพิ่มไข่</span>
+                <div class="radio-chips">
+                  <label class="chip-radio">
+                    <input type="radio" name="b-egg" value="" data-price="0" checked />
+                    <span>ไม่ใส่ไข่</span>
+                  </label>
+                  <label class="chip-radio">
+                    <input type="radio" name="b-egg" value="ไข่ดาว" data-price="10" />
+                    <span>ไข่ดาว (+฿10)</span>
+                  </label>
+                  <label class="chip-radio">
+                    <input type="radio" name="b-egg" value="ไข่ดาวไม่สุก" data-price="10" />
+                    <span>ไข่ดาวไม่สุก (+฿10)</span>
+                  </label>
+                  <label class="chip-radio">
+                    <input type="radio" name="b-egg" value="ไข่เจียว" data-price="15" />
+                    <span>ไข่เจียว (+฿15)</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="builder-note-wrap">
+              <div class="quick-note-chips">
+                <button type="button" class="note-chip b-note-chip" data-note="ไม่เผ็ด">ไม่เผ็ด</button>
+                <button type="button" class="note-chip b-note-chip" data-note="เผ็ดน้อย">เผ็ดน้อย</button>
+                <button type="button" class="note-chip b-note-chip" data-note="เผ็ดมาก">เผ็ดมาก</button>
+                <button type="button" class="note-chip b-note-chip" data-note="ไม่ใส่ผัก">ไม่ใส่ผัก</button>
+                <button type="button" class="note-chip b-note-chip" data-note="กับข้าว">กับข้าว</button>
+              </div>
+              <input id="builder-note" type="text" placeholder="หมายเหตุเพิ่มเติมถึงครัว เช่น ไม่ใส่พริก, ข้าวน้อย..." />
+            </div>
+          </div>
+
+          <!-- Builder Summary & Add Button -->
+          <div class="builder-footer">
+            <div class="builder-preview">
+              <span class="preview-label">รายการที่เลือก</span>
+              <strong id="builder-preview-name">กรุณาเลือกวัตถุดิบและประเภทการปรุง</strong>
+            </div>
+
+            <div class="builder-submit-row">
+              <div class="qty-stepper">
+                <button id="btn-b-qty-minus" type="button">−</button>
+                <strong id="builder-qty">1</strong>
+                <button id="btn-b-qty-plus" type="button">+</button>
+              </div>
+              <button id="btn-builder-add" class="primary-btn builder-add-btn" type="button" disabled>
+                + เพิ่มลงตะกร้า
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Additional Ready-made Menus & Drinks -->
+        <div class="section-head other-menu-head">
+          <h2>เมนูเพิ่มเติมและเครื่องดื่ม</h2>
+        </div>
+
         <!-- Category Filter -->
         <div id="category-tabs" class="category-tabs"></div>
 
@@ -195,10 +310,36 @@
             </div>
           </div>
 
+          <!-- Manage Ingredients (Prices & Sold-out) -->
+          <div class="admin-card">
+            <div class="admin-card-head">
+              <h3>จัดการวัตถุดิบตามสั่ง (ปรับราคา / ปิดของหมด)</h3>
+            </div>
+            <form id="form-add-ingredient" class="inline-add-form">
+              <input id="new-ing-name" type="text" placeholder="ชื่อวัตถุดิบ เช่น หมูกรอบ" required />
+              <input id="new-ing-price" type="number" min="0" step="1" placeholder="ราคา (บาท)" required />
+              <button class="primary-btn" type="submit">เพิ่มวัตถุดิบ</button>
+            </form>
+            <div id="admin-ingredients-list" class="admin-menu-list"></div>
+          </div>
+
+          <!-- Manage Cooking Styles -->
+          <div class="admin-card">
+            <div class="admin-card-head">
+              <h3>จัดการประเภทการปรุง</h3>
+            </div>
+            <form id="form-add-style" class="inline-add-form">
+              <input id="new-style-name" type="text" placeholder="ประเภทการปรุง เช่น ผัดผงกะหรี่" required />
+              <input id="new-style-extra" type="number" min="0" step="1" value="0" placeholder="บวกเพิ่ม (บาท)" />
+              <button class="primary-btn" type="submit">เพิ่มวิธีปรุง</button>
+            </form>
+            <div id="admin-styles-list" class="admin-menu-list"></div>
+          </div>
+
           <!-- Add New Menu -->
           <div class="admin-card">
             <div class="admin-card-head">
-              <h3>เพิ่มเมนูใหม่</h3>
+              <h3>เพิ่มเมนูเพิ่มเติม / เครื่องดื่ม</h3>
             </div>
             <form id="form-add-menu" class="add-menu-form">
               <input id="new-menu-name" type="text" placeholder="ชื่อเมนู เช่น ข้าวผัดกะเพราไก่ไข่ดาว" required />
