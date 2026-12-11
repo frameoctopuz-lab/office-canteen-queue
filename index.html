@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CanteenQ — ระบบสั่งอาหารและจัดคิวครัว</title>
+  <meta name="description" content="ระบบสั่งอาหารโรงอาหารออฟฟิศและหน้าจอจัดคิวครัวแบบ Real-time" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0e1116" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CanteenQ" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 18h20" />
+            <path d="M4 18a8 8 0 0 1 16 0" />
+            <path d="M12 6v4" />
+            <circle cx="12" cy="5" r="1" />
+          </svg>
+        </div>
+        <div class="brand-info">
+          <h1>CanteenQ</h1>
+          <span id="live-status" class="live-pill connecting">
+            <span class="live-dot"></span>
+            <span id="live-status-text">กำลังเชื่อมต่อ...</span>
+          </span>
+        </div>
+      </div>
+
+      <nav class="mode-switcher" role="tablist" aria-label="เลือกโหมดใช้งาน">
+        <button class="mode-btn active" data-mode="order" role="tab" aria-selected="true" type="button">สั่งอาหาร</button>
+        <button class="mode-btn" data-mode="kitchen" role="tab" aria-selected="false" type="button">
+          หน้าจอครัว
+          <span id="kitchen-badge" class="nav-badge hidden">0</span>
+        </button>
+        <button class="mode-btn" data-mode="admin" role="tab" aria-selected="false" type="button">จัดการร้าน</button>
+      </nav>
+    </header>
+
+    <!-- Main Scrollable Area -->
+    <main class="main-content">
+      <!-- ==================== MODE 1: CUSTOMER ORDER ==================== -->
+      <section id="view-order" class="view-section active">
+        <!-- Live Queue Summary Banner -->
+        <div class="queue-banner">
+          <div class="queue-banner-item">
+            <span class="qb-label">คิวที่พร้อมรับ</span>
+            <strong id="banner-ready-queues" class="qb-val ready-text">—</strong>
+          </div>
+          <div class="queue-banner-divider"></div>
+          <div class="queue-banner-item">
+            <span class="qb-label">กำลังทำ</span>
+            <strong id="banner-cooking-queues" class="qb-val cooking-text">—</strong>
+          </div>
+          <div class="queue-banner-divider"></div>
+          <div class="queue-banner-item">
+            <span class="qb-label">รอคิว</span>
+            <strong id="banner-waiting-count" class="qb-val">0 คิว</strong>
+          </div>
+        </div>
+
+        <!-- My Active Queue Tickets -->
+        <div id="my-orders-section" class="my-orders-section hidden">
+          <div class="section-head">
+            <h2>คิวของคุณวันนี้</h2>
+          </div>
+          <div id="my-orders-list" class="my-orders-list"></div>
+        </div>
+
+        <!-- Category Filter -->
+        <div id="category-tabs" class="category-tabs"></div>
+
+        <!-- Menu Grid -->
+        <div id="menu-grid" class="menu-grid">
+          <div class="empty-placeholder">กำลังโหลดรายการอาหาร...</div>
+        </div>
+      </section>
+
+      <!-- ==================== MODE 2: KITCHEN DISPLAY (KDS) ==================== -->
+      <section id="view-kitchen" class="view-section">
+        <div class="kds-toolbar">
+          <div class="kds-stats">
+            <div class="stat-pill waiting">รอคิว <strong id="kds-count-waiting">0</strong></div>
+            <div class="stat-pill cooking">กำลังทำ <strong id="kds-count-cooking">0</strong></div>
+            <div class="stat-pill ready">รอรับ <strong id="kds-count-ready">0</strong></div>
+          </div>
+
+          <div class="kds-controls">
+            <button id="btn-sound-toggle" class="tool-btn active" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+              <span id="sound-toggle-text">เสียงแจ้งเตือน: เปิด</span>
+            </button>
+            <button id="btn-kds-refresh" class="tool-btn" type="button">รีเฟรช</button>
+          </div>
+        </div>
+
+        <!-- Batch Summary Strip -->
+        <div id="batch-summary-card" class="batch-summary-card hidden">
+          <div class="batch-title">สรุปเมนูที่รอทำ / กำลังทำ (รวมทุกรายการ)</div>
+          <div id="batch-chips" class="batch-chips"></div>
+        </div>
+
+        <!-- 3-Column KDS Kanban Board -->
+        <div class="kds-board">
+          <div class="kds-column">
+            <div class="kds-col-header waiting">
+              <span>รอคิว (เรียงตามเวลา)</span>
+              <span id="col-count-waiting" class="col-count">0</span>
+            </div>
+            <div id="kds-list-waiting" class="kds-list"></div>
+          </div>
+
+          <div class="kds-column">
+            <div class="kds-col-header cooking">
+              <span>กำลังทำ</span>
+              <span id="col-count-cooking" class="col-count">0</span>
+            </div>
+            <div id="kds-list-cooking" class="kds-list"></div>
+          </div>
+
+          <div class="kds-column">
+            <div class="kds-col-header ready">
+              <span>พร้อมเสิร์ฟ / เรียกรับ</span>
+              <span id="col-count-ready" class="col-count">0</span>
+            </div>
+            <div id="kds-list-ready" class="kds-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MODE 3: ADMIN PANEL ==================== -->
+      <section id="view-admin" class="view-section">
+        <!-- PIN Gate -->
+        <div id="admin-pin-gate" class="pin-gate">
+          <div class="pin-card">
+            <h2>เข้าสู่ระบบจัดการร้าน</h2>
+            <p>กรอกรหัส PIN 4 หลัก (ค่าเริ่มต้น: <code>1234</code>)</p>
+            <div class="pin-input-row">
+              <input id="input-admin-pin" type="password" inputmode="numeric" maxlength="6" placeholder="รหัส PIN" />
+              <button id="btn-admin-unlock" class="primary-btn" type="button">เข้าสู่ระบบ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Admin Content -->
+        <div id="admin-content" class="admin-content hidden">
+          <!-- Today KPIs -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">ออเดอร์วันนี้</span>
+              <strong id="kpi-total-orders" class="kpi-val">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">เสิร์ฟแล้ว</span>
+              <strong id="kpi-completed-orders" class="kpi-val">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">ยอดขายวันนี้</span>
+              <strong id="kpi-revenue" class="kpi-val accent">฿0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">คิวล่าสุด</span>
+              <strong id="kpi-last-queue" class="kpi-val">#000</strong>
+            </div>
+          </div>
+
+          <!-- Quick Links & Queue Reset -->
+          <div class="admin-card">
+            <div class="admin-card-head">
+              <h3>การจัดการคิวและลิงก์ใช้งาน</h3>
+            </div>
+            <div class="admin-actions-row">
+              <button id="btn-copy-order-link" class="secondary-btn" type="button">คัดลอกลิงก์สั่งอาหาร (พนักงาน)</button>
+              <button id="btn-copy-kitchen-link" class="secondary-btn" type="button">คัดลอกลิงก์หน้าจอครัว (KDS)</button>
+              <button id="btn-reset-queue" class="danger-btn" type="button">รีเซ็ตเลขคิววันนี้เป็น #001</button>
+            </div>
+          </div>
+
+          <!-- Add New Menu -->
+          <div class="admin-card">
+            <div class="admin-card-head">
+              <h3>เพิ่มเมนูใหม่</h3>
+            </div>
+            <form id="form-add-menu" class="add-menu-form">
+              <input id="new-menu-name" type="text" placeholder="ชื่อเมนู เช่น ข้าวผัดกะเพราไก่ไข่ดาว" required />
+              <select id="new-menu-category">
+                <option value="อาหารตามสั่ง">อาหารตามสั่ง</option>
+                <option value="ก๋วยเตี๋ยว">ก๋วยเตี๋ยว</option>
+                <option value="ของทานเล่น">ของทานเล่น</option>
+                <option value="เครื่องดื่ม">เครื่องดื่ม</option>
+              </select>
+              <input id="new-menu-price" type="number" min="0" step="1" placeholder="ราคา (บาท)" required />
+              <input id="new-menu-desc" type="text" placeholder="คำอธิบายสั้นๆ (ไม่บังคับ)" />
+              <button class="primary-btn" type="submit">เพิ่มเมนู</button>
+            </form>
+          </div>
+
+          <!-- Manage Existing Menu -->
+          <div class="admin-card">
+            <div class="admin-card-head">
+              <h3>รายการเมนูทั้งหมด (เปิด/ปิดสถานะของหมดแบบ Real-time)</h3>
+            </div>
+            <div id="admin-menu-list" class="admin-menu-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Sticky Bottom Cart Bar (Order Mode) -->
+    <div id="cart-bar" class="cart-bar hidden">
+      <button id="btn-open-cart" class="cart-bar-btn" type="button">
+        <span class="cart-bar-left">
+          <span id="cart-count-badge" class="cart-count-badge">0</span>
+          <span>ดูตะกร้าและยืนยันสั่งอาหาร</span>
+        </span>
+        <strong id="cart-total-label">฿0</strong>
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: Customize Menu Item -->
+  <div id="modal-item" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-item-name">ชื่อเมนู</h3>
+          <span id="modal-item-base-price" class="modal-sub">฿50</span>
+        </div>
+        <button id="btn-close-item-modal" class="close-btn" type="button" aria-label="ปิด">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="food-options-group">
+          <div class="option-block">
+            <label class="option-title">ขนาด</label>
+            <div class="radio-chips">
+              <label class="chip-radio">
+                <input type="radio" name="item-size" value="ธรรมดา" data-price="0" checked />
+                <span>ธรรมดา</span>
+              </label>
+              <label class="chip-radio">
+                <input type="radio" name="item-size" value="พิเศษ" data-price="10" />
+                <span>พิเศษ (+฿10)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="option-block">
+            <label class="option-title">เพิ่มท็อปปิ้ง</label>
+            <div class="radio-chips">
+              <label class="chip-radio">
+                <input type="radio" name="item-addon" value="" data-price="0" checked />
+                <span>ไม่เพิ่ม</span>
+              </label>
+              <label class="chip-radio">
+                <input type="radio" name="item-addon" value="ไข่ดาว" data-price="10" />
+                <span>ไข่ดาว (+฿10)</span>
+              </label>
+              <label class="chip-radio">
+                <input type="radio" name="item-addon" value="ไข่เจียว" data-price="15" />
+                <span>ไข่เจียว (+฿15)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="option-block">
+          <label class="option-title" for="modal-item-note">หมายเหตุถึงครัว</label>
+          <div class="quick-note-chips">
+            <button type="button" class="note-chip" data-note="ไม่เผ็ด">ไม่เผ็ด</button>
+            <button type="button" class="note-chip" data-note="เผ็ดน้อย">เผ็ดน้อย</button>
+            <button type="button" class="note-chip" data-note="ไม่ใส่ผัก">ไม่ใส่ผัก</button>
+            <button type="button" class="note-chip" data-note="หวานน้อย">หวานน้อย</button>
+          </div>
+          <input id="modal-item-note" type="text" placeholder="ระบุเพิ่มเติม เช่น ไม่ใส่พริก, แยกน้ำ..." />
+        </div>
+
+        <div class="qty-row">
+          <span class="option-title">จำนวน</span>
+          <div class="qty-stepper">
+            <button id="btn-qty-minus" type="button">−</button>
+            <strong id="modal-item-qty">1</strong>
+            <button id="btn-qty-plus" type="button">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-add-to-cart" class="primary-btn full-btn" type="button">
+          เพิ่มลงตะกร้า • ฿50
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Cart & Checkout -->
+  <div id="modal-cart" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>สรุปรายการสั่งอาหาร</h3>
+        <button id="btn-close-cart-modal" class="close-btn" type="button" aria-label="ปิด">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="cart-items-list" class="cart-items-list"></div>
+
+        <div class="checkout-fields">
+          <div class="field-group">
+            <label for="input-customer-name">ชื่อเล่น / ชื่อผู้สั่ง <span class="req">*</span></label>
+            <input id="input-customer-name" type="text" placeholder="เช่น พี่บอย, น้องเมย์" autocomplete="name" />
+          </div>
+          <div class="field-group">
+            <label for="input-department">แผนก / ทีม (ไม่บังคับ)</label>
+            <input id="input-department" type="text" placeholder="เช่น IT, บัญชี, การตลาด" />
+          </div>
+          <div class="field-group">
+            <label for="input-order-note">หมายเหตุรวม (ไม่บังคับ)</label>
+            <input id="input-order-note" type="text" placeholder="เช่น ใส่กล่องกลับบ้าน, รอรับหน้าเคาน์เตอร์" />
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer checkout-footer">
+        <div class="checkout-total-row">
+          <span>ยอดรวมทั้งหมด</span>
+          <strong id="checkout-total-val">฿0</strong>
+        </div>
+        <button id="btn-submit-order" class="primary-btn full-btn" type="button">
+          ยืนยันสั่งอาหารและรับบัตรคิว
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
